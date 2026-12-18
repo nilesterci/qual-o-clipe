@@ -1,5 +1,6 @@
 "use strict";
-// Qual é o Clipe?: o clipe do YouTube para num segundo qualquer; 3 pontos só com a imagem, 2 com um pedaço da música, 1 com 4 opções.
+// Qual é o Clipe?: o clipe do YouTube para num segundo qualquer. Música e cantor de cara: 3 pontos; com outro momento do clipe: 2;
+// depois de ouvir um pedaço, acertar a música ou o cantor: 1; nas 4 opções: meio ponto.
 const $ = id => document.getElementById(id), espera = ms => new Promise(r => setTimeout(r, ms));
 const ESTILOS = { "Pop internacional": "🌎", "Rock": "🎸", "Anos 80": "📼", "Anos 2000": "💿", "Rock nacional": "🤘", "Sertanejo": "🤠",
   "Funk": "🔊", "Pagode": "🥁", "Axé": "🎉", "Forró e piseiro": "🪗", "Pop nacional": "🎤" };
@@ -12,6 +13,7 @@ let pontos = [], vez = 0, atual = null, nivel = 3, alvoT = 0, fase = "", P = nul
 const tocadas = new Set(JSON.parse(localStorage.clipeTocadas || "[]")); // não repete entre partidas até acabar o estilo
 
 function mostra(id) { document.querySelectorAll(".tela").forEach(t => t.classList.toggle("show", t.id === id)); $("sair").style.display = id === "rodada" || id === "escolha" ? "block" : "none"; scrollTo(0, 0); }
+const num = p => String(p).replace(".", ","); // 2.5 → 2,5
 const fmt = s => Math.floor(s / 60) + ":" + String(Math.floor(s % 60)).padStart(2, "0");
 const esc = s => s.replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
 
@@ -36,7 +38,7 @@ let pedido = 0; function confirma() { // dois toques em 3 s para encerrar, sem j
 }
 
 // ---------- placar e escolha do estilo ----------
-const placar = () => times.map((t, i) => `<span class="${i === vez ? "vez" : ""}">${esc(t)}: ${pontos[i]}</span>`).join("");
+const placar = () => times.map((t, i) => `<span class="${i === vez ? "vez" : ""}">${esc(t)}: ${num(pontos[i])}</span>`).join("");
 function escolha() {
   para(); $("placar").innerHTML = placar(); $("vezDe").textContent = "Vez do " + times[vez];
   $("estilos").innerHTML = Object.entries(ESTILOS).map(([e, i]) => `<button data-e="${e}"><i>${i}</i>${e}</button>`).join("");
@@ -97,16 +99,25 @@ function carrega() {
 function congelou() {
   tocadas.add(atual.id); salvaTocadas();
   $("capa").classList.add("some"); $("tempo").textContent = "⏸ " + fmt(alvoT); $("tempo").style.display = "block";
-  botoes3();
+  if (nivel === 3) botoes3(); else botoes2();
 }
 const salvaTocadas = () => { localStorage.clipeTocadas = JSON.stringify([...tocadas]); };
 function botoes3() {
-  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (3 pontos)</button><button class="dica" id="b2">🎵 Dica: ouvir um pedaço</button>`;
-  $("b1").onclick = () => revela(3); $("b2").onclick = () => { nivel = 2; ouve(); };
+  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (3 pontos)</button><button class="dica" id="b2">🔀 Trocar o momento do clipe</button>`;
+  $("b1").onclick = () => revela(3); $("b2").onclick = trocaMomento;
+}
+function trocaMomento() { // outro ponto sorteado do mesmo clipe, longe do primeiro
+  nivel = 2; $("botoes").innerHTML = ""; $("tempo").style.display = "none"; capa("⏳<br>Trocando o momento...");
+  let novo; do novo = 30 + Math.floor(Math.random() * 90); while (Math.abs(novo - alvoT) < 20);
+  alvoT = novo; fase = "buscando"; clearTimeout(desiste); desiste = setTimeout(falhou, 25000); carrega();
 }
 function botoes2() {
-  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (2 pontos)</button><button class="dica" id="b2">🎵 Ouvir de novo</button><button class="dica" id="b3">Dica: mostrar 4 opções</button>`;
-  $("b1").onclick = () => revela(2); $("b2").onclick = ouve; $("b3").onclick = opcoes;
+  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (2 pontos)</button><button class="dica" id="b2">🎵 Continuar: ouvir um pedaço</button>`;
+  $("b1").onclick = () => revela(2); $("b2").onclick = () => { nivel = 1; ouve(); };
+}
+function botoes1() {
+  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (1 ponto pela música ou pelo cantor)</button><button class="dica" id="b2">🎵 Ouvir de novo</button><button class="dica" id="b3">Mostrar 4 opções (meio ponto)</button>`;
+  $("b1").onclick = () => revela(1); $("b2").onclick = ouve; $("b3").onclick = opcoes;
 }
 async function ouve() { // só o som: a tela fica coberta para não mostrar mais imagens
   const meu = ++tocando; $("botoes").innerHTML = "";
@@ -114,10 +125,10 @@ async function ouve() { // só o som: a tela fica coberta para não mostrar mais
   tocaDe(alvoT);
   await espera(DICA_SEG * 1000); if (meu !== tocando) return;
   P.pauseVideo(); P.mute(); P.seekTo(alvoT, true); await espera(500); if (meu !== tocando) return;
-  $("capa").classList.add("some"); botoes2();
+  $("capa").classList.add("some"); botoes1();
 }
 function opcoes() {
-  nivel = 1;
+  nivel = .5;
   const outras = MUSICAS.filter(m => m.estilo === atual.estilo && m.id !== atual.id && m.musica !== atual.musica).sort(() => Math.random() - .5).slice(0, 3);
   const ops = [atual, ...outras].sort(() => Math.random() - .5);
   $("botoes").innerHTML = ops.map((m, i) => `<button class="op" data-i="${i}">${esc(m.musica)} — ${esc(m.artista)}</button>`).join("");
@@ -125,19 +136,20 @@ function opcoes() {
     const m = ops[b.dataset.i], certo = m === atual;
     $("botoes").querySelectorAll("button").forEach(x => { x.disabled = true; if (ops[x.dataset.i] === atual) x.classList.add("certo"); });
     if (!certo) b.classList.add("errado");
-    revela(1, certo);
+    revela(.5, certo);
   });
 }
 function revela(vale, certoOpcao) { // mostra o nome e deixa o clipe tocar com som
   ++tocando; $("tempo").style.display = "none"; $("capa").classList.add("some");
   $("resposta").innerHTML = `<b>${esc(atual.musica)}</b><span>${esc(atual.artista)}</span>`;
   tocaDe(Math.max(0, alvoT - 2));
-  if (vale === 1) {
-    if (certoOpcao) pontos[vez] += 1;
-    $("botoes").insertAdjacentHTML("beforeend", `<button class="grande" id="prox">${certoOpcao ? "+1 ponto! " : ""}Próxima rodada</button>`);
+  if (vale === .5) {
+    if (certoOpcao) pontos[vez] += .5;
+    $("botoes").insertAdjacentHTML("beforeend", `<button class="grande" id="prox">${certoOpcao ? "+½ ponto! " : ""}Próxima rodada</button>`);
     $("prox").onclick = proxima;
   } else {
-    $("botoes").innerHTML = `<div class="dupla"><button class="certo" id="ok">✅ Acertou (+${vale})</button><button class="errado" id="nao">❌ Errou</button></div>`;
+    const oque = vale === 1 ? "a música ou o cantor" : "música e cantor";
+    $("botoes").innerHTML = `<div class="dupla"><button class="certo" id="ok">✅ Acertou ${oque} (+${vale})</button><button class="errado" id="nao">❌ Errou</button></div>`;
     $("ok").onclick = () => { pontos[vez] += vale; proxima(); }; $("nao").onclick = proxima;
   }
 }
@@ -149,7 +161,7 @@ function para() { ++tocando; fase = ""; clearInterval(vigia); clearTimeout(desis
 function fim() {
   para(); const ordem = times.map((t, i) => [t, pontos[i] || 0]).sort((a, b) => b[1] - a[1]);
   $("campeao").textContent = ordem.length > 1 && ordem[0][1] === ordem[1][1] ? "Empate!" : "🏆 " + ordem[0][0];
-  $("final").innerHTML = ordem.map(([t, p]) => `<li>${esc(t)}: ${p} ponto${p === 1 ? "" : "s"}</li>`).join("");
+  $("final").innerHTML = ordem.map(([t, p]) => `<li>${esc(t)}: ${num(p)} ponto${p <= 1 ? "" : "s"}</li>`).join("");
   mostra("fim");
 }
 
