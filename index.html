@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#160a2e">
+<title>Qual é o Clipe?</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bungee&family=Rubik:wght@500;700;800&display=swap">
+<style>
+  :root { --ink: #160a2e; --rosa: #ff2d8a; --ama: #ffe500; --verde: #3ddc5a; --azul: #2f9bff; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; min-height: 100%; background: var(--ink); color: #fff; font-family: Rubik, system-ui, sans-serif; }
+  body { padding: calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 16px); max-width: 760px; margin: 0 auto; }
+  h1 { font: 400 clamp(34px, 9vw, 56px)/1 Bungee, sans-serif; margin: 18px 0 6px; text-align: center; color: var(--ama); text-shadow: 4px 4px 0 var(--rosa); }
+  h2 { font: 400 26px/1.1 Bungee, sans-serif; margin: 10px 0 14px; text-align: center; }
+  p.sub { text-align: center; margin: 0 0 22px; font-weight: 500; opacity: .85; }
+  button { font: 800 18px Rubik, sans-serif; color: var(--ink); background: #fff; border: 4px solid #000; border-radius: 16px; box-shadow: 0 5px 0 #000; padding: 14px 16px; cursor: pointer; }
+  button:active { transform: translateY(3px); box-shadow: 0 2px 0 #000; }
+  button.grande { display: block; width: 100%; font: 400 22px Bungee, sans-serif; background: var(--ama); margin-top: 12px; }
+  .tela { display: none; } .tela.show { display: block; }
+  .regras { background: rgba(255,255,255,.08); border-radius: 18px; padding: 14px 16px; font-weight: 500; line-height: 1.45; margin-bottom: 18px; }
+  .regras b { color: var(--ama); }
+  .times { display: grid; gap: 10px; margin-bottom: 12px; }
+  .times input { width: 100%; font: 700 20px Rubik, sans-serif; padding: 12px 14px; border-radius: 14px; border: 4px solid #000; }
+  .linha { display: flex; gap: 10px; align-items: center; justify-content: center; flex-wrap: wrap; margin: 10px 0; font-weight: 700; }
+  .chip { padding: 10px 14px; border-radius: 999px; background: rgba(255,255,255,.15); color: #fff; border-color: transparent; box-shadow: none; }
+  .chip.on { background: var(--rosa); border-color: #000; box-shadow: 0 4px 0 #000; }
+  #placar { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; margin-bottom: 10px; }
+  #placar span { padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.12); font-weight: 800; }
+  #placar span.vez { background: var(--ama); color: var(--ink); }
+  .estilos { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+  .estilos button { padding: 18px 10px; font-size: 17px; }
+  .estilos button i { display: block; font-style: normal; font-size: 34px; margin-bottom: 4px; }
+  #tv { position: relative; width: 100%; aspect-ratio: 16 / 9; border: 5px solid #000; border-radius: 18px; overflow: hidden; background: #000; box-shadow: 0 0 0 4px var(--rosa); }
+  #player, #tv iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
+  /* o player é 128 px mais alto que a moldura: o YouTube põe faixas pretas em cima e embaixo do vídeo, e o título do canal
+     (que entregaria a resposta) e a barra de baixo ficam nelas, fora da moldura */
+  #tv.corta #player, #tv.corta iframe { inset: auto; left: 0; top: -64px; width: 100%; height: calc(100% + 128px); }
+  #vidro { position: absolute; inset: 0; z-index: 2; }
+  #capa { position: absolute; inset: 0; z-index: 3; display: grid; place-items: center; text-align: center; background: #000; font: 400 22px Bungee, sans-serif; padding: 20px; }
+  #capa.some { display: none; }
+  #capa .nota { font-size: 56px; display: block; animation: nota 1.2s ease-in-out infinite; }
+  @keyframes nota { 50% { transform: translateY(-8px) rotate(-8deg); } }
+  /* no meio, em cima do botão ▶ que o YouTube mostra quando pausa */
+  #tempo { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 4; background: var(--rosa); color: #fff; font: 400 24px Bungee, sans-serif; padding: 12px 18px; border-radius: 14px; border: 4px solid #000; white-space: nowrap; }
+  #info { text-align: center; margin: 14px 0 6px; font-weight: 700; }
+  #info .estilo { color: var(--ama); }
+  #botoes { display: grid; gap: 10px; margin-top: 8px; }
+  #botoes button.sei { background: var(--verde); }
+  #botoes button.dica { background: var(--azul); color: #fff; }
+  #botoes button.op { text-align: left; }
+  #botoes button.certo { background: var(--verde); } #botoes button.errado { background: #ff5555; }
+  #botoes .dupla { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  #resposta { text-align: center; margin: 12px 0 4px; }
+  #resposta b { display: block; font: 400 clamp(22px, 6vw, 32px)/1.1 Bungee, sans-serif; color: var(--ama); }
+  #resposta span { font-weight: 700; font-size: 19px; }
+  #fim .campeao { text-align: center; font: 400 clamp(30px, 8vw, 44px)/1.1 Bungee, sans-serif; color: var(--ama); margin: 20px 0; }
+  #fim ol { font-size: 20px; font-weight: 700; line-height: 1.7; }
+  #sair { position: fixed; right: 12px; bottom: calc(env(safe-area-inset-bottom) + 10px); padding: 6px 12px; font-size: 14px; background: rgba(255,255,255,.15); color: #fff; border-color: transparent; box-shadow: none; z-index: 5; display: none; }
+</style>
+</head>
+<body>
+<button id="sair">Encerrar</button>
+
+<section class="tela show" id="inicio">
+  <h1>Qual é o Clipe?</h1>
+  <p class="sub">O clipe para num segundo qualquer. Adivinha qual é!</p>
+  <div class="regras">
+    Na sua vez, escolha um estilo. Aparece uma imagem parada de um clipe muito famoso.<br>
+    <b>Acertou só com a imagem: 3 pontos.</b><br>
+    Dica 1: toca um pedacinho da música. <b>Acertou: 2 pontos.</b><br>
+    Dica 2: aparecem 4 opções. <b>Acertou: 1 ponto.</b>
+  </div>
+  <div class="times" id="times"></div>
+  <div class="linha"><button class="chip" id="menos">− time</button><button class="chip" id="mais">+ time</button></div>
+  <div class="linha">Até <span id="metas"></span> pontos</div>
+  <button class="grande" id="comecar">Começar</button>
+</section>
+
+<section class="tela" id="escolha">
+  <div id="placar"></div>
+  <h2 id="vezDe"></h2>
+  <p class="sub">Escolha o estilo da rodada</p>
+  <div class="estilos" id="estilos"></div>
+</section>
+
+<section class="tela" id="rodada">
+  <div id="placar2"></div>
+  <div id="tv" class="corta"><div id="vidro"></div><div id="tempo"></div><div id="capa"></div></div>
+  <div id="info"></div>
+  <div id="resposta"></div>
+  <div id="botoes"></div>
+</section>
+
+<section class="tela" id="fim">
+  <h1>Fim!</h1>
+  <div class="campeao" id="campeao"></div>
+  <ol id="final"></ol>
+  <button class="grande" id="denovo">Jogar de novo</button>
+</section>
+
+<script src="lista.js"></script>
+<script src="jogo.js"></script>
+<script src="https://www.youtube.com/iframe_api"></script>
+</body>
+</html>
