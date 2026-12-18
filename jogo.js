@@ -40,6 +40,7 @@ let pedido = 0; function confirma() { // dois toques em 3 s para encerrar, sem j
 // ---------- placar e escolha do estilo ----------
 const placar = () => times.map((t, i) => `<span class="${i === vez ? "vez" : ""}">${esc(t)}: ${num(pontos[i])}</span>`).join("");
 function escolha() {
+  localStorage.clipePartida = JSON.stringify({ times, pontos, vez, meta }); // se a página recarregar, a partida volta daqui
   para(); $("placar").innerHTML = placar(); $("vezDe").textContent = "Vez de " + times[vez];
   $("estilos").innerHTML = Object.entries(ESTILOS).map(([e, i]) => `<button data-e="${e}"><i>${i}</i>${e}</button>`).join("");
   $("estilos").querySelectorAll("button").forEach(b => b.onclick = () => rodada(b.dataset.e));
@@ -159,7 +160,7 @@ function proxima() {
 }
 function para() { ++tocando; fase = ""; clearInterval(vigia); clearTimeout(desiste); if (P && P.pauseVideo) { P.pauseVideo(); P.mute(); } }
 function fim() {
-  para(); const ordem = times.map((t, i) => [t, pontos[i] || 0]).sort((a, b) => b[1] - a[1]);
+  localStorage.removeItem("clipePartida"); para(); const ordem = times.map((t, i) => [t, pontos[i] || 0]).sort((a, b) => b[1] - a[1]);
   $("campeao").textContent = ordem.length > 1 && ordem[0][1] === ordem[1][1] ? "Empate!" : "🏆 " + ordem[0][0];
   $("final").innerHTML = ordem.map(([t, p]) => `<li>${esc(t)}: ${num(p)} ponto${p <= 1 ? "" : "s"}</li>`).join("");
   mostra("fim");
@@ -168,3 +169,8 @@ function fim() {
 // ---------- YouTube ----------
 window.onYouTubeIframeAPIReady = () => { pronto = true; if (fase === "carregando") prepara(); };
 desenhaTimes();
+try { // partida pela metade (página recarregou ou fechou): volta direto para a vez de quem estava, com o placar
+  const s = JSON.parse(localStorage.clipePartida || "null");
+  if (s && s.times.length && s.pontos.length === s.times.length) { ({ times, pontos, vez, meta } = s); escolha(); }
+} catch (_) { localStorage.removeItem("clipePartida"); }
+addEventListener("beforeunload", e => { if (localStorage.clipePartida) e.preventDefault(); }); // no computador, pergunta antes de sair
