@@ -111,8 +111,8 @@ function congelou() {
 }
 const salvaTocadas = () => { localStorage.clipeTocadas = JSON.stringify([...tocadas]); };
 function botoes3() {
-  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (3 pontos)</button><button class="dica" id="b2">🔀 Trocar o momento do clipe</button>`;
-  $("b1").onclick = () => revela(3); $("b2").onclick = trocaMomento;
+  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (3 pontos)</button><button class="meio" id="b3">Só sei a música ou o cantor (1 ponto)</button><button class="dica" id="b2">🔀 Trocar o momento do clipe</button>`;
+  $("b1").onclick = () => revela(3); $("b3").onclick = () => revela(1); $("b2").onclick = trocaMomento;
 }
 function trocaMomento() { // outro ponto sorteado do mesmo clipe, longe do primeiro
   nivel = 2; $("botoes").innerHTML = ""; $("tempo").style.display = "none"; capa("⏳<br>Trocando o momento...");
@@ -120,8 +120,8 @@ function trocaMomento() { // outro ponto sorteado do mesmo clipe, longe do prime
   alvoT = novo; fase = "buscando"; clearTimeout(desiste); desiste = setTimeout(falhou, 25000); carrega();
 }
 function botoes2() {
-  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (2 pontos)</button><button class="dica" id="b2">🎵 Continuar: ouvir um pedaço</button>`;
-  $("b1").onclick = () => revela(2); $("b2").onclick = () => { nivel = 1; ouve(); };
+  $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (2 pontos)</button><button class="meio" id="b3">Só sei a música ou o cantor (1 ponto)</button><button class="dica" id="b2">🎵 Continuar: ouvir um pedaço</button>`;
+  $("b1").onclick = () => revela(2); $("b3").onclick = () => revela(1); $("b2").onclick = () => { nivel = 1; ouve(); };
 }
 function botoes1() {
   $("botoes").innerHTML = `<button class="sei" id="b1">Já sei! Ver resposta (1 ponto pela música ou pelo cantor)</button><button class="dica" id="b2">🎵 Ouvir de novo</button><button class="dica" id="b3">Mostrar 4 opções (meio ponto)</button>`;
