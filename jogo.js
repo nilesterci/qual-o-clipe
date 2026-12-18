@@ -9,7 +9,7 @@ for (const e of Object.keys(ESTILOS)) if (MUSICAS.filter(m => m.estilo === e).le
 const DICA_SEG = 6;
 
 let times = JSON.parse(localStorage.clipeTimes || "null") || ["Time 1", "Time 2"], meta = +localStorage.clipeMeta || 15;
-let pontos = [], vez = 0, atual = null, nivel = 3, alvoT = 0, fase = "", P = null, pronto = false, vigia = 0, desiste = 0, tocando = 0;
+let pontos = [], usados = [], vez = 0, atual = null, nivel = 3, alvoT = 0, fase = "", P = null, pronto = false, vigia = 0, desiste = 0, tocando = 0;
 const tocadas = new Set(JSON.parse(localStorage.clipeTocadas || "[]")); // não repete entre partidas até acabar o estilo
 
 function mostra(id) { document.querySelectorAll(".tela").forEach(t => t.classList.toggle("show", t.id === id)); $("sair").style.display = id === "rodada" || id === "escolha" ? "block" : "none"; scrollTo(0, 0); }
@@ -28,7 +28,7 @@ $("mais").onclick = () => { if (times.length < 6) times.push("Time " + (times.le
 $("menos").onclick = () => { if (times.length > 1) times.pop(); desenhaTimes(); };
 $("comecar").onclick = () => {
   times = times.map((t, i) => t.trim() || "Time " + (i + 1)); localStorage.clipeTimes = JSON.stringify(times); localStorage.clipeMeta = meta;
-  pontos = times.map(() => 0); vez = 0; escolha();
+  pontos = times.map(() => 0); usados = []; vez = 0; escolha();
 };
 $("denovo").onclick = () => mostra("inicio");
 $("sair").onclick = () => { if (confirma()) fim(); };
@@ -39,10 +39,16 @@ let pedido = 0; function confirma() { // dois toques em 3 s para encerrar, sem j
 
 // ---------- placar e escolha do estilo ----------
 const placar = () => times.map((t, i) => `<span class="${i === vez ? "vez" : ""}">${esc(t)}: ${num(pontos[i])}</span>`).join("");
+// se a página recarregar, a partida volta daqui
+const salvaPartida = () => { localStorage.clipePartida = JSON.stringify({ times, pontos, vez, meta, usados }); };
 function escolha() {
-  localStorage.clipePartida = JSON.stringify({ times, pontos, vez, meta }); // se a página recarregar, a partida volta daqui
+  // estilo escolhido fica bloqueado para todos até todos serem usados; aí liberam de novo
+  const total = Object.keys(ESTILOS).length;
+  if (usados.length >= total) usados = [];
+  salvaPartida();
   para(); $("placar").innerHTML = placar(); $("vezDe").textContent = "Vez de " + times[vez];
-  $("estilos").innerHTML = Object.entries(ESTILOS).map(([e, i]) => `<button data-e="${e}"><i>${i}</i>${e}</button>`).join("");
+  $("faltam").textContent = usados.length ? `Faltam ${total - usados.length} de ${total} · depois todos voltam` : "";
+  $("estilos").innerHTML = Object.entries(ESTILOS).map(([e, i]) => `<button data-e="${e}" ${usados.includes(e) ? "disabled" : ""}><i>${i}</i>${e}</button>`).join("");
   $("estilos").querySelectorAll("button").forEach(b => b.onclick = () => rodada(b.dataset.e));
   mostra("escolha");
 }
@@ -54,6 +60,7 @@ function sorteia(estilo) {
 
 // ---------- rodada ----------
 function rodada(estilo) {
+  if (!usados.includes(estilo)) { usados.push(estilo); salvaPartida(); }
   atual = sorteia(estilo); nivel = 3;
   $("placar2").innerHTML = `<div id="placar">${placar()}</div>`;
   $("info").innerHTML = `${esc(times[vez])} · <span class="estilo">${ESTILOS[estilo]} ${estilo}</span>`;
@@ -171,6 +178,7 @@ window.onYouTubeIframeAPIReady = () => { pronto = true; if (fase === "carregando
 desenhaTimes();
 try { // partida pela metade (página recarregou ou fechou): volta direto para a vez de quem estava, com o placar
   const s = JSON.parse(localStorage.clipePartida || "null");
-  if (s && s.times.length && s.pontos.length === s.times.length) { ({ times, pontos, vez, meta } = s); escolha(); }
+  if (s && s.times.length && s.pontos.length === s.times.length) { ({ times, pontos, vez, meta } = s); usados = s.usados || []; escolha(); }
 } catch (_) { localStorage.removeItem("clipePartida"); }
+if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js"); // dá para instalar pelo Chrome (como os Jogos)
 addEventListener("beforeunload", e => { if (localStorage.clipePartida) e.preventDefault(); }); // no computador, pergunta antes de sair
