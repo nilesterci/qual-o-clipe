@@ -40,7 +40,7 @@ let pedido = 0; function confirma() { // dois toques em 3 s para encerrar, sem j
 // ---------- placar e escolha do estilo ----------
 const placar = () => times.map((t, i) => `<span class="${i === vez ? "vez" : ""}">${esc(t)}: ${num(pontos[i])}</span>`).join("");
 function escolha() {
-  para(); $("placar").innerHTML = placar(); $("vezDe").textContent = "Vez do " + times[vez];
+  para(); $("placar").innerHTML = placar(); $("vezDe").textContent = "Vez de " + times[vez];
   $("estilos").innerHTML = Object.entries(ESTILOS).map(([e, i]) => `<button data-e="${e}"><i>${i}</i>${e}</button>`).join("");
   $("estilos").querySelectorAll("button").forEach(b => b.onclick = () => rodada(b.dataset.e));
   mostra("escolha");
